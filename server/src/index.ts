@@ -138,6 +138,10 @@ registerTeacherRoutes(app, store);
 app.get(
   "/api/state",
   wrap(async (req, res) => {
+    // Estado público de venta: otras páginas de Salvador (Nova Tech,
+    // curso de IA) leen de aquí la CLABE para mostrarla sin fricción,
+    // siempre la misma y sin copiarla a mano.
+    res.setHeader("Access-Control-Allow-Origin", "*");
     const settings = await effectiveSaleSettings();
     const code = String(req.query.code ?? "");
     const pin = String(req.query.pin ?? "");
