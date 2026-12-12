@@ -3,6 +3,7 @@
 // calendario, exámenes, práctica, avance, inscripción y creador.
 // El contenido del salón (lecciones, práctica, exámenes y avance)
 // requiere código de acceso válido o PIN del creador.
+import { LOGO_DATA_URI } from "./logo-data";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type ResultRow, type SaleState, type Student } from "./api";
 import { BAND_LABELS, GRADE_LABELS, LESSONS, SUBJECT_NAMES, TEACHERS, TOUR_STEPS, WEEKLY_PLAN, type Band, type GradeKey, type Lesson, type SubjectId } from "./content";
@@ -14,14 +15,15 @@ type View = "inicio" | "salon" | "maestros" | "calendario" | "examenes" | "pract
 const NAVY = "#1e3a5f";
 const GOLD = "#a9852e";
 
-function Shield({ size = 44 }: { size?: number }) {
+function Shield({ size = 56 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-label="Escudo Colegio Patria en Línea">
-      <path d="M32 3 L56 11 V32 C56 48 45 58 32 61 C19 58 8 48 8 32 V11 Z" fill={NAVY} stroke={GOLD} strokeWidth="2.5" />
-      <path d="M32 10 L50 16 V32 C50 44 42 51 32 54 C22 51 14 44 14 32 V16 Z" fill="none" stroke={GOLD} strokeWidth="1.5" />
-      <text x="32" y="36" textAnchor="middle" fontSize="20" fontWeight="bold" fill="#fff" fontFamily="Georgia, serif">P</text>
-      <text x="32" y="48" textAnchor="middle" fontSize="7" fill={GOLD} fontFamily="Georgia, serif">PATRIA</text>
-    </svg>
+    <img
+      src={LOGO_DATA_URI}
+      alt="Logotipo Colegio Patria en Línea"
+      width={size}
+      height={size}
+      style={{ objectFit: "contain" }}
+    />
   );
 }
 
