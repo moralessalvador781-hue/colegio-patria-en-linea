@@ -393,8 +393,7 @@ function HomeView({ state, onGo, onTour }: { state: SaleState | null; onGo: (v: 
         <p>
           Nosotros te preparamos y el INEA o la SEP te acredita. Primaria y secundaria: te preparamos para los exámenes del INEA
           (para personas de 15 años o más), gratis, con certificado oficial de la SEP. Preparatoria: te preparamos para Prepa en Línea-SEP
-          (gratis) o para el examen único ACREDITA-BACH del CENEVAL. El certificado oficial lo da el INEA o la SEP, no nosotros;
-          el cobro es por la preparación.
+          (gratis) o para el examen único ACREDITA-BACH del CENEVAL. El cobro es por la preparación.
         </p>
       </section>
 
