@@ -83,6 +83,22 @@ export default function App() {
       }
     }
     if (code) void checkAccess(code);
+    // Al fundador no se le pide clave en su teléfono: si ya entró una
+    // vez con su PIN, queda guardado en este aparato y entra directo.
+    const savedPin = localStorage.getItem("cpl-creator-pin");
+    if (savedPin) {
+      api
+        .state(undefined, savedPin)
+        .then((s) => {
+          if (s.isCreator) {
+            setAccessKind("creator");
+            setState(s);
+          } else {
+            localStorage.removeItem("cpl-creator-pin");
+          }
+        })
+        .catch(() => undefined);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1952,6 +1968,18 @@ function CreatorView({ onCreatorAccess }: { onCreatorAccess: (pin: string) => vo
 
   useEffect(() => {
     api.state().then((s) => setIsFirstPin(!s.hasPin)).catch(() => undefined);
+    // Entrada directa del fundador en su aparato, sin pedirle el PIN.
+    const savedPin = localStorage.getItem("cpl-creator-pin");
+    if (savedPin) {
+      setPin(savedPin);
+      load(savedPin)
+        .then(() => {
+          setAuthed(true);
+          onCreatorAccess(savedPin);
+        })
+        .catch(() => localStorage.removeItem("cpl-creator-pin"));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -1973,6 +2001,7 @@ function CreatorView({ onCreatorAccess }: { onCreatorAccess: (pin: string) => vo
                   setIsFirstPin(false);
                 }
                 await load(pin);
+                localStorage.setItem("cpl-creator-pin", pin);
                 setAuthed(true);
                 onCreatorAccess(pin);
               } catch (e) {
