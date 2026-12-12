@@ -1126,6 +1126,7 @@ function AccessView({
           El pago en línea se activa pronto. Mientras tanto, inscríbete por WhatsApp al 998 183 8125 y te damos tu código.
         </p>
       )}
+      <p className="notice">Son 3 pasos: pon tu correo, paga, y tu código llega solo a tu correo.</p>
       <div className="plan-picker">
         <label className="option">
           <input type="radio" checked={kind === "monthly"} onChange={() => setKind("monthly")} />
@@ -1141,16 +1142,59 @@ function AccessView({
       <div className="plan-picker">
         <label className="option">
           <input type="radio" checked={method === "spei"} onChange={() => setMethod("spei")} />
-          Transferencia (SPEI) — concepto «patria»
+          Pagar por transferencia
         </label>
         <label className="option">
           <input type="radio" checked={method === "stripe"} onChange={() => setMethod("stripe")} />
-          Tarjeta (Stripe)
+          Pagar con tarjeta
         </label>
       </div>
+      {method === "spei" ? (
+        <div className="answer-box">
+          <p><strong>Transfiere ${kind === "monthly" ? monthly : classPrice} MXN a esta CLABE (Spin):</strong></p>
+          {state?.clabe ? (
+            <>
+              <p style={{ fontSize: "1.35rem", fontWeight: 700, letterSpacing: "0.04em", wordBreak: "break-all" }}>{state.clabe}</p>
+              <button
+                className="btn-ghost"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(state.clabe ?? "");
+                    onNotice("CLABE copiada. Pégala en tu banco.");
+                  } catch {
+                    onNotice("Copia la CLABE con el dedo, dejándola presionada.");
+                  }
+                }}
+              >
+                Copiar CLABE
+              </button>
+            </>
+          ) : (
+            <p>Pide la CLABE por WhatsApp al 998 183 8125.</p>
+          )}
+          <p>En el concepto pon solo esta palabra: <strong>patria</strong></p>
+        </div>
+      ) : (
+        <div className="answer-box">
+          <p><strong>Paga ${kind === "monthly" ? monthly : classPrice} MXN con tu tarjeta.</strong></p>
+          <p>Toca el botón y pon tu tarjeta en la página segura de Stripe. Al terminar, regresa aquí y toca «Ya pagué».</p>
+          {(kind === "monthly" ? state?.stripeLinkMonthly : state?.stripeLinkClass) && (
+            <p>
+              <a
+                className="btn-primary"
+                href={(kind === "monthly" ? state?.stripeLinkMonthly : state?.stripeLinkClass) ?? undefined}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Pagar con tarjeta
+              </a>
+            </p>
+          )}
+        </div>
+      )}
       <button
         className="btn-primary"
-        disabled={busy || !state?.saleMode}
+        disabled={busy || !state?.saleMode || !email.trim()}
         onClick={async () => {
           setError("");
           setBusy(true);
@@ -1164,22 +1208,16 @@ function AccessView({
           }
         }}
       >
-        {busy ? "Guardando…" : "Reportar mi pago"}
+        {busy ? "Guardando…" : "Ya pagué, registrar mi pago"}
       </button>
       {report && (
         <div className="answer-box">
-          <p><strong>Folio: {report.folio}</strong></p>
-          <p>Monto exacto: ${report.amount} MXN — concepto: «patria».</p>
-          {report.clabe && <p>CLABE para transferir: {report.clabe}</p>}
-          {report.stripeLink && (
-            <p><a href={report.stripeLink} target="_blank" rel="noreferrer">Pagar con tarjeta en Stripe →</a></p>
-          )}
-          <p>{report.message}</p>
-          <p>Guarda tu folio: con folio + correo puedes consultar si tu código ya llegó.</p>
+          <p><strong>Listo. Tu folio es {report.folio}.</strong></p>
+          <p>Tu código de acceso llega solo a tu correo en unos minutos. Guarda tu folio por si necesitas revisar abajo.</p>
         </div>
       )}
 
-      <h3>Consultar mi pago con folio + correo</h3>
+      <h3>¿Ya pagaste? Revisa tu código aquí</h3>
       <label>Folio<input value={folio} onChange={(e) => setFolio(e.target.value.trim())} placeholder="PTR-..." /></label>
       <label>Correo<input type="email" value={folioEmail} onChange={(e) => setFolioEmail(e.target.value)} placeholder="tu@correo.com" /></label>
       <button

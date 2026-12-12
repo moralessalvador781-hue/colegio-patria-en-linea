@@ -31,6 +31,27 @@ export const WHATSAPP = "9981838125";
 const app = express();
 const store: Store = createStore();
 
+// Enlaces de Stripe ya creados para la escuela (son públicos). Se usan si
+// el panel del creador aún no guardó otros.
+const DEFAULT_STRIPE_LINK_CLASS = "https://buy.stripe.com/28EeVcb9LfcL2Rd5z65Ne03";
+const DEFAULT_STRIPE_LINK_MONTHLY = "https://buy.stripe.com/00w28q91D9SrgI34v25Ne02";
+
+// Configuración efectiva de venta: lo guardado en el panel manda. Si aún no
+// se guardó nada, la CLABE sale del entorno del servidor (PAYMENT_CLABE),
+// los enlaces de Stripe son los ya creados y el modo venta queda encendido
+// para poder vender desde ya.
+async function effectiveSaleSettings() {
+  const s = await store.getSaleSettings();
+  const neverConfigured = !s.clabe && !s.stripeLinkClass && !s.stripeLinkMonthly;
+  return {
+    ...s,
+    clabe: s.clabe || process.env.PAYMENT_CLABE || null,
+    stripeLinkClass: s.stripeLinkClass || DEFAULT_STRIPE_LINK_CLASS,
+    stripeLinkMonthly: s.stripeLinkMonthly || DEFAULT_STRIPE_LINK_MONTHLY,
+    saleMode: s.saleMode || neverConfigured,
+  };
+}
+
 type Handler = (req: express.Request, res: express.Response) => Promise<void>;
 const wrap = (fn: Handler): express.RequestHandler => (req, res, next) => {
   fn(req, res).catch(next);
@@ -117,7 +138,7 @@ registerTeacherRoutes(app, store);
 app.get(
   "/api/state",
   wrap(async (req, res) => {
-    const settings = await store.getSaleSettings();
+    const settings = await effectiveSaleSettings();
     const code = String(req.query.code ?? "");
     const pin = String(req.query.pin ?? "");
     const base = {
@@ -260,7 +281,7 @@ app.post(
     if (!isValidEmail(email)) return bad(res, 400, "Correo inválido.");
     if (kind !== "class" && kind !== "monthly") return bad(res, 400, "Tipo de pago inválido.");
     if (method !== "spei" && method !== "stripe") return bad(res, 400, "Método inválido.");
-    const settings = await store.getSaleSettings();
+    const settings = await effectiveSaleSettings();
     const amount = kind === "class" ? CLASS_PRICE : MONTHLY_PRICE;
     const folio = newFolio();
     const payment = await store.createPayment({
