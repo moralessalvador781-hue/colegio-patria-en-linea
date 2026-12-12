@@ -505,8 +505,24 @@ const candidates = [
 ];
 const clientDist = candidates.find((c) => existsSync(path.join(c, "index.html")));
 if (clientDist) {
-  app.use(express.static(clientDist, { maxAge: "1h" }));
-  app.get("*", (_req, res) => res.sendFile(path.join(clientDist, "index.html")));
+  app.use(
+    express.static(clientDist, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith("index.html")) {
+          // La página principal nunca se guarda en caché: cada cambio
+          // publicado se ve de inmediato en el teléfono.
+          res.setHeader("Cache-Control", "no-cache");
+        } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          // Archivos con huella en el nombre: caché larga y segura.
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        }
+      },
+    }),
+  );
+  app.get("*", (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache");
+    res.sendFile(path.join(clientDist, "index.html"));
+  });
 } else {
   app.get("/", (_req, res) =>
     res.send(

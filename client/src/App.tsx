@@ -203,7 +203,7 @@ export default function App() {
           <br />
           Institución de educación en línea de primaria, secundaria y preparatoria: clases con video en español y la voz de tu maestro en cada lección, clases presenciales con profesores capacitados 2 veces por semana, maestros por asignatura, exámenes de preparación y avance académico guardado.
           <br />
-          Preparamos para los exámenes del INEA y de Prepa en Línea-SEP; el certificado oficial lo da el INEA o la SEP, no nosotros.
+          Preparamos para los exámenes del INEA y de Prepa en Línea-SEP.
           <br />
           WhatsApp: 998 183 8125 · Precios: ${state?.prices.monthly ?? 849} MXN/mes o ${state?.prices.class ?? 240} MXN por clase de una hora.
         </div>
