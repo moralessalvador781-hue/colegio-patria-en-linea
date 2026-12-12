@@ -1087,11 +1087,33 @@ function AccessView({
   const [folio, setFolio] = useState("");
   const [folioEmail, setFolioEmail] = useState("");
   const [report, setReport] = useState<{ folio: string; amount: number; message: string; clabe: string | null; stripeLink: string | null } | null>(null);
+  const [confirmedCode, setConfirmedCode] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const monthly = state?.prices.monthly ?? 849;
   const classPrice = state?.prices.class ?? 240;
+
+  // En cuanto se confirma el pago, el código aparece aquí mismo en
+  // pantalla: nadie tiene que ir a buscarlo al correo.
+  useEffect(() => {
+    if (!report || confirmedCode) return;
+    let alive = true;
+    const check = async () => {
+      try {
+        const r = await api.paymentStatus(report.folio, email.trim());
+        if (alive && r.status === "confirmed" && r.accessCode) setConfirmedCode(r.accessCode);
+      } catch {
+        // sigue revisando
+      }
+    };
+    void check();
+    const t = setInterval(check, 8000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [report, confirmedCode, email]);
 
   return (
     <section className="section">
@@ -1126,7 +1148,7 @@ function AccessView({
           El pago en línea se activa pronto. Mientras tanto, inscríbete por WhatsApp al 998 183 8125 y te damos tu código.
         </p>
       )}
-      <p className="notice">Son 3 pasos: pon tu correo, paga, y tu código llega solo a tu correo.</p>
+      <p className="notice">Elige tu plan y paga por transferencia o tarjeta. Tu código aparece aquí mismo en cuanto se confirme tu pago.</p>
       <div className="plan-picker">
         <label className="option">
           <input type="radio" checked={kind === "monthly"} onChange={() => setKind("monthly")} />
@@ -1137,7 +1159,7 @@ function AccessView({
           Clase suelta — ${classPrice} MXN, una hora, código con 24 h
         </label>
       </div>
-      <label>Tu correo<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" /></label>
+      <label>Tu correo (ahí también te mandamos tu código)<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" /></label>
       <label>Nombre del alumno<input value={studentName} onChange={(e) => setStudentName(e.target.value)} placeholder="Nombre del alumno" /></label>
       <div className="plan-picker">
         <label className="option">
@@ -1210,10 +1232,30 @@ function AccessView({
       >
         {busy ? "Guardando…" : "Ya pagué, registrar mi pago"}
       </button>
-      {report && (
+      {report && !confirmedCode && (
         <div className="answer-box">
-          <p><strong>Listo. Tu folio es {report.folio}.</strong></p>
-          <p>Tu código de acceso llega solo a tu correo en unos minutos. Guarda tu folio por si necesitas revisar abajo.</p>
+          <p><strong>Estamos revisando tu pago…</strong></p>
+          <p>Tu código aparece aquí mismo en unos minutos, en cuanto se confirme. También te lo mandamos a tu correo. Tu folio es {report.folio}.</p>
+        </div>
+      )}
+      {confirmedCode && (
+        <div className="answer-box">
+          <p><strong>¡Pago confirmado! Tu código es:</strong></p>
+          <p style={{ fontSize: "2rem", fontWeight: 800, letterSpacing: "0.2em" }}>{confirmedCode}</p>
+          <button
+            className="btn-primary"
+            onClick={async () => {
+              try {
+                const r = await api.checkAccess(confirmedCode);
+                if (r.access) onAccess(confirmedCode, r.kind, r.expiresAt ?? null);
+                else onNotice("Tu código venció. Renueva tu mensualidad o compra otra clase.");
+              } catch (e) {
+                setError((e as Error).message);
+              }
+            }}
+          >
+            Entrar a la escuela
+          </button>
         </div>
       )}
 
