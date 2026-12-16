@@ -223,7 +223,7 @@ export default function App() {
           <br />
           Preparamos para los exámenes del INEA y de Prepa en Línea-SEP.
           <br />
-          WhatsApp: 998 183 8125 · Precios: ${state?.prices.monthly ?? 849} MXN/mes o ${state?.prices.class ?? 240} MXN por clase de una hora.
+          WhatsApp: 998 183 8125 · Precios: ${state?.prices.monthly ?? 249} MXN/mes o ${state?.prices.class ?? 240} MXN por clase de una hora.
         </div>
       </footer>
     </div>
@@ -287,7 +287,8 @@ function TourOverlay({ step, onNext, onPrev, onClose, onGo }: { step: number; on
 }
 
 function HomeView({ state, onGo, onTour }: { state: SaleState | null; onGo: (v: View) => void; onTour: () => void }) {
-  const monthly = state?.prices.monthly ?? 849;
+  const monthly = state?.prices.monthly ?? 249;
+  const annual = state?.prices.annual ?? 1999;
   const classPrice = state?.prices.class ?? 240;
   const wa = state?.whatsapp ?? "9981838125";
   return (
@@ -1100,7 +1101,7 @@ function AccessView({
   const [code, setCode] = useState("");
   const [email, setEmail] = useState("");
   const [studentName, setStudentName] = useState("");
-  const [kind, setKind] = useState<"class" | "monthly">("monthly");
+  const [kind, setKind] = useState<"class" | "monthly" | "annual">("monthly");
   const [method, setMethod] = useState<"spei" | "stripe">("spei");
   const [folio, setFolio] = useState("");
   const [folioEmail, setFolioEmail] = useState("");
@@ -1109,7 +1110,8 @@ function AccessView({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const monthly = state?.prices.monthly ?? 849;
+  const monthly = state?.prices.monthly ?? 249;
+  const annual = state?.prices.annual ?? 1999;
   const classPrice = state?.prices.class ?? 240;
 
   // En cuanto se confirma el pago, el código aparece aquí mismo en
@@ -1173,6 +1175,10 @@ function AccessView({
           Mensualidad — ${monthly} MXN/mes, toda la escuela, prueba gratis de 24 h
         </label>
         <label className="option">
+          <input type="radio" checked={kind === "annual"} onChange={() => setKind("annual")} />
+          Año completo — ${annual} MXN/año por niño, toda la escuela
+        </label>
+        <label className="option">
           <input type="radio" checked={kind === "class"} onChange={() => setKind("class")} />
           Clase suelta — ${classPrice} MXN, una hora, código con 24 h
         </label>
@@ -1191,7 +1197,7 @@ function AccessView({
       </div>
       {method === "spei" ? (
         <div className="answer-box">
-          <p><strong>Transfiere ${kind === "monthly" ? monthly : classPrice} MXN a esta CLABE (Spin):</strong></p>
+          <p><strong>Transfiere ${kind === "monthly" ? monthly : kind === "annual" ? annual : classPrice} MXN a esta CLABE (Spin):</strong></p>
           {state?.clabe ? (
             <>
               <p style={{ fontSize: "1.35rem", fontWeight: 700, letterSpacing: "0.04em", wordBreak: "break-all" }}>{state.clabe}</p>
@@ -1216,13 +1222,13 @@ function AccessView({
         </div>
       ) : (
         <div className="answer-box">
-          <p><strong>Paga ${kind === "monthly" ? monthly : classPrice} MXN con tu tarjeta.</strong></p>
+          <p><strong>Paga ${kind === "monthly" ? monthly : kind === "annual" ? annual : classPrice} MXN con tu tarjeta.</strong></p>
           <p>Toca el botón y pon tu tarjeta en la página segura de Stripe. Al terminar, regresa aquí y toca «Ya pagué».</p>
-          {(kind === "monthly" ? state?.stripeLinkMonthly : state?.stripeLinkClass) && (
+          {(kind === "monthly" ? state?.stripeLinkMonthly : kind === "annual" ? state?.stripeLinkAnnual : state?.stripeLinkClass) && (
             <p>
               <a
                 className="btn-primary"
-                href={(kind === "monthly" ? state?.stripeLinkMonthly : state?.stripeLinkClass) ?? undefined}
+                href={(kind === "monthly" ? state?.stripeLinkMonthly : kind === "annual" ? state?.stripeLinkAnnual : state?.stripeLinkClass) ?? undefined}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -1338,7 +1344,7 @@ function LibraryView({ hasAccess, code, onGo }: { hasAccess: boolean; code: stri
           <p><strong>Esta biblioteca es para alumnos con pago activo.</strong></p>
           <p>
             Aquí están los libros, tareas y actividades que tus maestros van cargando según lo que necesitas.
-            Paga tu mensualidad ($849 MXN al mes) o una clase suelta ($240 MXN) y entra con tu código para leerlos.
+            Paga tu mensualidad ($249 MXN al mes), el año completo ($1,999 MXN) o una clase suelta ($240 MXN) y entra con tu código para leerlos.
           </p>
           <button className="btn-primary" onClick={() => onGo("inscripcion")}>Inscribirme — ver precios</button>
         </div>
@@ -1400,7 +1406,7 @@ function LabView({ hasAccess, onGo }: { hasAccess: boolean; onGo: (v: View) => v
           <p><strong>El laboratorio es para alumnos con pago activo.</strong></p>
           <p>
             Aquí haces experimentos de ciencias tú mismo: mueves las variables, ejecutas cada paso y ves el resultado.
-            Paga tu mensualidad ($849 MXN al mes) o una clase suelta ($240 MXN) y entra con tu código para experimentar.
+            Paga tu mensualidad ($249 MXN al mes), el año completo ($1,999 MXN) o una clase suelta ($240 MXN) y entra con tu código para experimentar.
           </p>
           <button className="btn-primary" onClick={() => onGo("inscripcion")}>Inscribirme — ver precios</button>
         </div>
@@ -2029,7 +2035,7 @@ function CreatorView({ onCreatorAccess }: { onCreatorAccess: (pin: string) => vo
             {stats.pendingPayments.length === 0 && <p className="muted">No hay pagos pendientes.</p>}
             {stats.pendingPayments.map((p) => (
               <div className="card" key={p.folio}>
-                <p><strong>{p.folio}</strong> — {p.email} ({p.studentName ?? "sin nombre"}) — {p.kind === "class" ? "Clase" : "Mensualidad"} ${p.amount} — {p.method ?? "sin método"}</p>
+                <p><strong>{p.folio}</strong> — {p.email} ({p.studentName ?? "sin nombre"}) — {p.kind === "class" ? "Clase" : p.kind === "annual" ? "Anualidad" : "Mensualidad"} ${p.amount} — {p.method ?? "sin método"}</p>
                 <button
                   className="btn-primary"
                   onClick={async () => {
@@ -2062,7 +2068,7 @@ function CreatorView({ onCreatorAccess }: { onCreatorAccess: (pin: string) => vo
             <h3>Configuración de venta</h3>
             <label>CLABE Spin<input value={clabe} onChange={(e) => setClabe(e.target.value)} placeholder="CLABE para recibir transferencias" /></label>
             <label>Enlace de Stripe — clase ${"$240"}<input value={linkClass} onChange={(e) => setLinkClass(e.target.value)} placeholder="https://buy.stripe.com/..." /></label>
-            <label>Enlace de Stripe — mensualidad ${"$849"}<input value={linkMonthly} onChange={(e) => setLinkMonthly(e.target.value)} placeholder="https://buy.stripe.com/..." /></label>
+            <label>Enlace de Stripe — mensualidad ${"$249"}<input value={linkMonthly} onChange={(e) => setLinkMonthly(e.target.value)} placeholder="https://buy.stripe.com/..." /></label>
             <label>WhatsApp<input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} /></label>
             <label className="option">
               <input type="checkbox" checked={saleMode} onChange={(e) => setSaleMode(e.target.checked)} />

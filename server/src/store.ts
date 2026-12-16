@@ -31,7 +31,7 @@ export type Payment = {
   email: string;
   studentName: string | null;
   kind: string; // class | monthly
-  amount: number; // MXN enteros (240 clase / 849 mes)
+  amount: number; // MXN enteros (240 clase / 249 mes / 1999 año)
   method: string | null; // spei | stripe
   status: string; // pending | confirmed | rejected
   accessCode: string | null;

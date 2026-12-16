@@ -20,11 +20,12 @@ export interface ResultRow {
 export interface SaleState {
   ok: boolean;
   saleMode: boolean;
-  prices: { class: number; monthly: number };
+  prices: { class: number; monthly: number; annual: number };
   whatsapp: string;
   clabe: string | null;
   stripeLinkClass: string | null;
   stripeLinkMonthly: string | null;
+  stripeLinkAnnual: string | null;
   hasPin: boolean;
   isCreator?: boolean;
   students?: Student[];

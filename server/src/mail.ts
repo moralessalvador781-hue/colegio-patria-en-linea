@@ -14,11 +14,13 @@ export async function sendAccessCodeEmail(to: string, code: string, kind: string
     console.warn("[mail] Sin BREVO_API_KEY: código no enviado por correo.");
     return false;
   }
-  const plan = kind === "monthly" ? "mensualidad de $849 MXN" : "clase suelta de $240 MXN";
+  const plan = kind === "monthly" ? "mensualidad de $249 MXN" : kind === "annual" ? "anualidad de $1,999 MXN" : "clase suelta de $240 MXN";
   const vigencia =
-    kind === "monthly"
-      ? "Tu prueba gratis dura 24 horas desde tu primera entrada. Después necesitas la mensualidad activa para seguir."
-      : "Tu clase dura 24 horas desde tu primera entrada.";
+    kind === "annual"
+      ? "Tu año completo corre desde tu primera entrada."
+      : kind === "monthly"
+        ? "Tu prueba gratis dura 24 horas desde tu primera entrada. Después necesitas la mensualidad activa para seguir."
+        : "Tu clase dura 24 horas desde tu primera entrada.";
   try {
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",

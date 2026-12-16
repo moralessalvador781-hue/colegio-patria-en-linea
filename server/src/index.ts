@@ -4,9 +4,9 @@
 // y Stripe, códigos de acceso de 24 h, panel del creador y barrido
 // automático de pagos por Gmail.
 //
-// Precios (orden de Salvador, 2026-12-11): mensualidad $849 MXN/mes,
-// clase suelta de una hora $240 MXN (subió de $189 el 2026-12-11;
-// desde 4 clases al mes conviene la mensualidad).
+// Precios de lanzamiento (orden de Salvador, 2026-12-16):
+// mensualidad $249 MXN/mes por niño, anual $1,999 MXN/año y clase
+// suelta de una hora $240 MXN.
 // El modo venta NO se activa solo: lo enciende el creador desde su
 // panel con su PIN, su CLABE y sus enlaces de Stripe.
 import express from "express";
@@ -22,10 +22,12 @@ import { askTeacher } from "./teacher.js";
 import { registerTeacherRoutes } from "./teacherPanel.js";
 
 export const CLASS_PRICE = 240;
-export const MONTHLY_PRICE = 849;
+export const MONTHLY_PRICE = 249;
+export const ANNUAL_PRICE = 1999;
 export const CLASS_MINUTES = 60;
 export const CLASS_WINDOW_HOURS = 24;
 export const MONTHLY_DAYS = 30;
+export const ANNUAL_DAYS = 365;
 export const WHATSAPP = "9981838125";
 
 const app = express();
@@ -34,7 +36,7 @@ const store: Store = createStore();
 // Enlaces de Stripe ya creados para la escuela (son públicos). Se usan si
 // el panel del creador aún no guardó otros.
 const DEFAULT_STRIPE_LINK_CLASS = "https://buy.stripe.com/28EeVcb9LfcL2Rd5z65Ne03";
-const DEFAULT_STRIPE_LINK_MONTHLY = "https://buy.stripe.com/00w28q91D9SrgI34v25Ne02";
+const OLD_STRIPE_LINK_MONTHLY = "https://buy.stripe.com/00w28q91D9SrgI34v25Ne02"; // cobraba $849: retirado
 
 // Configuración efectiva de venta: lo guardado en el panel manda. Si aún no
 // se guardó nada, la CLABE sale del entorno del servidor (PAYMENT_CLABE),
@@ -47,7 +49,13 @@ async function effectiveSaleSettings() {
     ...s,
     clabe: s.clabe || process.env.PAYMENT_CLABE || null,
     stripeLinkClass: s.stripeLinkClass || DEFAULT_STRIPE_LINK_CLASS,
-    stripeLinkMonthly: s.stripeLinkMonthly || DEFAULT_STRIPE_LINK_MONTHLY,
+    // Sin enlace mensual por defecto: el anterior cobraba $849. Crear
+    // enlaces nuevos en Stripe ($249/mes y $1,999/año); el mensual se
+    // pega en el Panel del creador y el anual va en la variable de
+    // entorno STRIPE_LINK_ANNUAL. Mientras tanto, venta por SPEI.
+    stripeLinkMonthly:
+      s.stripeLinkMonthly && s.stripeLinkMonthly !== OLD_STRIPE_LINK_MONTHLY ? s.stripeLinkMonthly : null,
+    stripeLinkAnnual: process.env.STRIPE_LINK_ANNUAL || null,
     saleMode: s.saleMode || neverConfigured,
   };
 }
@@ -112,7 +120,7 @@ app.post(
       const cents = obj.amount_total ?? obj.amount ?? 0;
       const email = obj.customer_email ?? obj.customer_details?.email ?? "";
       const amountMxn = Math.round(cents / 100);
-      const kind = amountMxn === CLASS_PRICE ? "class" : amountMxn === MONTHLY_PRICE ? "monthly" : null;
+      const kind = amountMxn === CLASS_PRICE ? "class" : amountMxn === MONTHLY_PRICE ? "monthly" : amountMxn === ANNUAL_PRICE ? "annual" : null;
       if (kind && isValidEmail(email)) {
         const pending = (await store.listPaymentsByEmail(email)).filter(
           (p) => p.status === "pending" && p.kind === kind && p.amount === amountMxn,
@@ -148,11 +156,12 @@ app.get(
     const base = {
       ok: true,
       saleMode: settings.saleMode,
-      prices: { class: CLASS_PRICE, monthly: MONTHLY_PRICE },
+      prices: { class: CLASS_PRICE, monthly: MONTHLY_PRICE, annual: ANNUAL_PRICE },
       whatsapp: settings.whatsapp ?? WHATSAPP,
       clabe: settings.saleMode ? settings.clabe : null,
       stripeLinkClass: settings.saleMode ? settings.stripeLinkClass : null,
       stripeLinkMonthly: settings.saleMode ? settings.stripeLinkMonthly : null,
+      stripeLinkAnnual: settings.saleMode ? settings.stripeLinkAnnual : null,
       hasPin: Boolean(settings.creatorPinHash),
     };
     const isCreator = pin.length > 0 && verifyPin(pin, settings.creatorPinHash);
@@ -283,10 +292,10 @@ app.post(
       method?: unknown;
     };
     if (!isValidEmail(email)) return bad(res, 400, "Correo inválido.");
-    if (kind !== "class" && kind !== "monthly") return bad(res, 400, "Tipo de pago inválido.");
+    if (kind !== "class" && kind !== "monthly" && kind !== "annual") return bad(res, 400, "Tipo de pago inválido.");
     if (method !== "spei" && method !== "stripe") return bad(res, 400, "Método inválido.");
     const settings = await effectiveSaleSettings();
-    const amount = kind === "class" ? CLASS_PRICE : MONTHLY_PRICE;
+    const amount = kind === "class" ? CLASS_PRICE : kind === "annual" ? ANNUAL_PRICE : MONTHLY_PRICE;
     const folio = newFolio();
     const payment = await store.createPayment({
       folio,
@@ -296,7 +305,7 @@ app.post(
       amount,
       method,
     });
-    const stripeLink = kind === "class" ? settings.stripeLinkClass : settings.stripeLinkMonthly;
+    const stripeLink = kind === "class" ? settings.stripeLinkClass : kind === "annual" ? settings.stripeLinkAnnual : settings.stripeLinkMonthly;
     res.status(201).json({
       ok: true,
       folio: payment.folio,
@@ -408,7 +417,7 @@ app.get(
     const now = Date.now();
     if (!found.firstUsedAt) {
       // Primera entrada: arranca la ventana.
-      const expiresAt = found.kind === "class" ? hoursFromNow(CLASS_WINDOW_HOURS) : daysFromNow(MONTHLY_DAYS);
+      const expiresAt = found.kind === "class" ? hoursFromNow(CLASS_WINDOW_HOURS) : daysFromNow(found.kind === "annual" ? ANNUAL_DAYS : MONTHLY_DAYS);
       await store.markCodeUsed(code, new Date().toISOString(), expiresAt);
       res.json({ ok: true, kind: found.kind, access: true, expiresAt, firstUse: true });
       return;
@@ -504,7 +513,7 @@ app.post(
     }
     const sevenDaysAgo = Date.now() - 7 * 24 * 3600 * 1000;
     for (const notice of pending) {
-      const kind = notice.amountMxn === CLASS_PRICE ? "class" : notice.amountMxn === MONTHLY_PRICE ? "monthly" : null;
+      const kind = notice.amountMxn === CLASS_PRICE ? "class" : notice.amountMxn === MONTHLY_PRICE ? "monthly" : notice.amountMxn === ANNUAL_PRICE ? "annual" : null;
       if (!kind) continue;
       const candidates = (await store.listPayments("pending")).filter(
         (p) => p.kind === kind && p.amount === notice.amountMxn && new Date(p.createdAt).getTime() >= sevenDaysAgo,
@@ -562,12 +571,20 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 });
 
 const port = Number(process.env.PORT || 3000);
-store
-  .init()
-  .then(() => {
-    app.listen(port, () => console.log(`Colegio Patria en Línea en puerto ${port} (store: ${store.kind})`));
-  })
-  .catch((err) => {
-    console.error("[store] No se pudo iniciar la base de datos:", err);
-    process.exit(1);
-  });
+const storeReady = store.init();
+export { app, storeReady };
+if (process.env.NETLIFY_SERVER_ENTRY === "1") {
+  // Netlify Server: la entrada netlify/server/index.mjs espera
+  // storeReady y exporta la app sin listen(). El barrido SPEI se
+  // dispara desde fuera contra /api/cron/sweep, igual que en Render.
+  storeReady.catch((err) => console.error("[store] No se pudo iniciar la base de datos:", err));
+} else {
+  storeReady
+    .then(() => {
+      app.listen(port, () => console.log(`Colegio Patria en Línea en puerto ${port} (store: ${store.kind})`));
+    })
+    .catch((err) => {
+      console.error("[store] No se pudo iniciar la base de datos:", err);
+      process.exit(1);
+    });
+}

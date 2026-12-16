@@ -50,7 +50,8 @@ El modo venta está apagado; solo el creador lo activa desde su panel.
 
 ## Precios y reglas (de la app original)
 
-- Mensualidad: $849 MXN/mes, toda la escuela.
+- Mensualidad: $249 MXN/mes por niño, toda la escuela (lanzamiento 2026-12-16).
+- Anualidad: $1,999 MXN/año por niño.
 - Clase suelta: $240 MXN, una hora, código con ventana de 24 h.
   (Subió de $189 a $240 por orden de Salvador 2026-12-11.)
 - Concepto SPEI: «patria». Prueba gratis de 24 h en mensualidad.

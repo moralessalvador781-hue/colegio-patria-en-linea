@@ -8,7 +8,7 @@
 // Sin ellas, la revisión se apaga sola y el creador confirma los pagos
 // a mano desde su panel (decidepayment). El concepto que nos toca es
 // «patria» (exacto, sin correo ni usuario); los montos son $240 (clase)
-// y $849 (mensualidad). Otros conceptos o montos no se activan solos.
+// y $249 (mensualidad) y $1,999 (anualidad). Otros conceptos o montos no se activan solos.
 import type { Store } from "./store.js";
 
 export type ParsedSpeiNotice = {
@@ -22,7 +22,7 @@ export type ParsedSpeiNotice = {
 };
 
 const CONCEPT = "patria";
-const AMOUNTS: Record<number, string> = { 240: "class", 849: "monthly" };
+const AMOUNTS: Record<number, string> = { 240: "class", 249: "monthly", 1999: "annual" }; // lanzamiento 2026-12-16
 
 let warnedNoCreds = false;
 
@@ -168,7 +168,7 @@ export async function pollSpeiNotices(store: Store): Promise<ParsedSpeiNotice[]>
       if (!parsed) continue;
       if (parsed.concept.toLowerCase() !== CONCEPT) continue;
       const kind = AMOUNTS[parsed.amountMxn];
-      if (!kind) continue; // monto que no cuadra con $240 ni $849: no se activa solo
+      if (!kind) continue; // monto que no cuadra con $240, $249 ni $1,999: no se activa solo
       await store.saveBankNotice({
         messageId: parsed.messageId,
         amountMxn: parsed.amountMxn,
